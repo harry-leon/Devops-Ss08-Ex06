@@ -14,6 +14,8 @@ RUN mkdir -p out && \
 # Stage 2: Runtime stage (JRE)
 FROM eclipse-temurin:17-jre-alpine AS runtime
 
+LABEL org.opencontainers.image.source="https://github.com/harry-leon/Devops-Ss08-Ex06"
+
 WORKDIR /app
 
 # Create non-root user for least privilege
