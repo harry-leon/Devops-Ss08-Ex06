@@ -1,0 +1,63 @@
+name: CI/CD Pipeline - delivery-service
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build-and-verify:
+    name: Build, Push to GHCR & Verify Container
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout source code
+        uses: actions/checkout@v4
+
+      - name: 2. Prepare image metadata (lowercase repo name)
+        id: meta
+        run: |
+          IMAGE_NAME=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "image=${{ env.REGISTRY }}/${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
+          echo "sha_tag=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+
+      - name: 3. Build Docker image (Multi-stage)
+        run: |
+          docker build \
+            -t "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.sha_tag }}" \
+            -t "${{ steps.meta.outputs.image }}:latest" \
+            .
+
+      - name: 4. Login to GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 5. Push Docker image to GHCR
+        run: |
+          docker push "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.sha_tag }}"
+          docker push "${{ steps.meta.outputs.image }}:latest"
+
+      - name: 6. Verify run (Start background container & check status)
+        run: |
+          docker run -d --name delivery-verify -p 8080:8080 "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.sha_tag }}"
+          sleep 3
+          echo "=== Container Status ==="
+          docker ps --filter "name=delivery-verify"
+          echo "=== Container Logs ==="
+          docker logs delivery-verify
+          echo "=== Health Check ==="
+          curl -fsS http://localhost:8080/health
+          echo ""
+          docker rm -f delivery-verify
