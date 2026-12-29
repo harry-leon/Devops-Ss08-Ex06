@@ -66,3 +66,5 @@ Pipeline chạy tuần tự trong 1 job `build-and-verify`:
 Khi push code lên nhánh `master`, GitHub Actions tự động kích hoạt workflow `CI/CD Pipeline - delivery-service`:
 - Image được đẩy thành công lên `ghcr.io/harry-leon/devops-ss08-ex06`.
 - Bước `Verify run` xác nhận container ở trạng thái `Up`, log in ra `delivery-service started on port 8080`, và `/health` trả về `{"status":"UP","service":"delivery-service"}`.
+
+![GitHub Actions Verify](actions_verify.png)
